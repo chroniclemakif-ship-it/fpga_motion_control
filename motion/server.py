@@ -2,6 +2,7 @@
 
 import json
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 import shutil
@@ -25,6 +26,9 @@ from .analysis import analyze, inspect_csv
 ROOT = Path(__file__).resolve().parent
 EXAMPLES = ROOT.parent / "examples"
 STATIC = ROOT / "static"
+# ES modules require a JavaScript MIME type. Windows can register .js as
+# text/plain when a local editor changes its file association.
+mimetypes.add_type("text/javascript", ".js")
 SAMPLES = {"line", "infinity", "helix", "sigrok_xy"}
 log = logging.getLogger(__name__)
 
@@ -154,6 +158,8 @@ def render_video(identifier: UUID, source: Path, options: RenderOptions):
                     job["progress"] = float(line.split()[1])
                 else:
                     log.info("Manim %s", line.rstrip())
+        if job["cancelled"]:
+            return
         if process.returncode or not video.is_file() or video.stat().st_size == 0:
             raise RuntimeError("Video oluşturulamadı. Manim kurulumunu ve terminal çıktısını kontrol edin.")
         job.update(state="ready", progress=1.0)
