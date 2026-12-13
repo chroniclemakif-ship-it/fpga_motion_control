@@ -3,36 +3,116 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MotionLab · FPGA Hareket Analizi</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="icon" href="/static/mark.svg">
+  <title>FPGA Hareket Analizi</title>
+  <style>
+:root{font:14px "Segoe UI",Tahoma,Arial,sans-serif;color:#171717;background:#f0f0f0;--edge:#aaa;--blue:#004f98}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1900px;padding:0 16px 12px}
+[hidden],.lucide{display:none!important}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{padding:3px 13px;min-height:29px;background:#e6e6e6;border:1px solid #949494;white-space:nowrap;box-shadow:inset 1px 1px #fafafa}
+button:hover:not(:disabled){border-color:#0078d7;background:#e5f1fb}
+button:active:not(:disabled),.tabs button[aria-pressed=true]{color:#003965;background:#cce4f7;border-color:#3377ae;box-shadow:none}
+button:disabled{color:#777;border-color:#c1c1c1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:1px dotted #111;outline-offset:-3px}
+select,input[type=number]{margin:0;background:#fff;min-width:0;width:100%;height:29px;border:1px solid #898989;padding:2px 5px}
+h1,h2{margin:0;font-size:14px;font-weight:600}
+h1{font-size:19px;font-weight:600}
+header,.heading,.tools,.tabs,.chart-head,.stage-top,.transport,.axis-bar,.file,.output-buttons,#readings,#legend{display:flex;align-items:center;gap:8px}
+header{height:54px;border-bottom:1px solid #b7b7b7;margin-bottom:14px}
+.grow{flex:1}
+main{display:grid;grid-template-columns:clamp(345px,26vw,395px) minmax(0,1fr);gap:15px}
+aside,.visuals,.stage,.chart{min-width:0}
+.section,.stage,.chart{border:1px solid #aaa;padding:12px;background:#f0f0f0}
+.section{margin-bottom:16px}
+.axis-bar{justify-content:space-between;padding:9px 12px}
+#axis-count{width:53%}
+.heading{margin-bottom:10px}
+.heading button{margin-left:auto}
+.file{margin-bottom:12px}
+.file-info{min-width:0;flex:1;background:white;border:1px solid #adadad;padding:5px 7px}
+.file-info b,.file-info span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
+.file-info span,.hint{font-size:13px;color:#555}
+.file-info span:not(:empty){margin-top:3px}
+label{display:grid;gap:4px;min-width:0}
+.time-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#frequency{margin-top:9px}
+.channels{display:grid;align-items:center;grid-template-columns:16px 1fr 1fr minmax(72px,.8fr);gap:6px;margin:15px 0 12px}
+.channels span:not(.axis){font-size:13px}
+#detail-fields{grid-template-columns:16px 1.2fr .9fr 1fr;margin-top:9px}
+.axis{font-weight:600}
+#advanced{margin:13px 0}
+summary{cursor:pointer}
+.wide{width:100%;min-height:32px}
+.output-buttons button{min-height:32px}
+#notice{line-height:1.5;color:#784300}
+#notice.error{color:#9d1000}
+.visuals{display:grid;height:calc(100svh - 82px);min-height:620px;grid-template-rows:minmax(345px,1fr) clamp(220px,30vh,365px);gap:14px}
+.visuals.expanded{position:fixed;inset:0;padding:10px;background:#f0f0f0;z-index:4;height:100svh;min-height:0;overflow:auto}
+.visuals.folded{grid-template-rows:1fr auto}
+.folded .plot-area{display:none}
+.stage,.chart{display:flex;flex-direction:column;gap:10px;padding:10px}
+.stage-top,.chart-head{flex-wrap:wrap}
+.tools{gap:5px}
+.tools button,.transport button,.tabs button{padding:3px 10px}
+#readings{gap:15px;padding-left:12px;font-variant-numeric:tabular-nums}
+#readings span{white-space:nowrap}
+#readings b{margin-right:6px}
+#readings small{font-size:inherit}
+#board,.plot-area{position:relative;min-height:0;flex:1;background:#fff;border:1px solid #a8a8a8}
+#scene,#plot{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene{cursor:grab;touch-action:none;filter:url(#mat)}
+#scene:active{cursor:grabbing}
+#empty,#graph-empty{position:absolute;inset:0;display:grid;place-items:center;color:#555;pointer-events:none;text-align:center}
+#play{min-width:82px}
+#play::after,#collapse::after,#maximize::after{content:attr(aria-label)}
+.transport{font-variant-numeric:tabular-nums}
+#elapsed,#end{white-space:nowrap}
+#seek{min-width:45px;flex:1;accent-color:#2269aa}
+#speed{width:77px}
+#legend{gap:15px}
+#legend span::before{content:"";display:inline-block;width:19px;height:3px;background:var(--line);margin-right:5px;vertical-align:middle}
+#unit-label{margin-left:5px}
+#cursor{position:absolute;top:9px;bottom:34px;width:1px;pointer-events:none;background:#53677d}
+#graph-values{position:absolute;top:6px;max-width:100%;white-space:pre-wrap;background:#ffffe1;border:1px solid #888;padding:7px;pointer-events:none;font-size:13px;line-height:1.6;z-index:1}
+#busy{position:fixed;bottom:12px;left:16px;border:1px solid #999;padding:10px 20px;background:#ffffe1}
+dialog{background:#f0f0f0;border:1px solid #666;max-width:min(680px,94vw);min-width:min(360px,90vw);padding:16px;line-height:1.5}
+dialog::backdrop{background:#0003}
+dialog .heading{border-bottom:1px solid #aaa;padding-bottom:8px}
+dialog button{margin-top:6px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;background:#fff}th,td{border:1px solid #aaa;padding:5px 8px;white-space:nowrap}th{background:#eee}
+progress{width:100%}
+@media(max-width:1140px){.tools{gap:4px}.tools button{padding-inline:7px}#readings{gap:8px;padding-left:0}.stage-top{gap:6px}.stage-top h2{margin-right:6px}}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.visuals{height:710px}.tools{flex-wrap:wrap}.transport{flex-wrap:wrap}}
+@media(max-width:580px){body{padding-inline:7px;font-size:13px}h1{font-size:15px}header{gap:5px}button,.tools button,.transport button,.tabs button{padding-inline:6px}.visuals{height:700px}.stage,.chart,.section{padding:7px}.tools{width:100%}.tools button{flex:1}.stage-top h2{display:none}.chart-head,.transport{gap:5px}#legend{gap:7px}#legend span::before{width:11px}#readings{flex-wrap:wrap}#end{display:none}#play{min-width:58px}#speed{width:58px}}
+</style>
+  <link rel="icon" href="data:,">
   <script src="/plotly.min.js" defer></script>
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="top-inner">
-      <div class="brand"><img width="35" height="35" src="/static/mark.svg" alt="">MotionLab</div>
-      <div class="subtitle">FPGA Hareket Analizi</div>
-      <div class="grow"></div>
-      <div class="picker">
-        <button id="examples" aria-expanded="false" aria-controls="sample-menu"><i data-lucide="layers"></i>Örnek kayıtlar<i data-lucide="chevron-down"></i></button>
-        <div id="sample-menu" class="menu" hidden>
-          <button data-sample="line">İleri ve geri<span>X</span></button>
-          <button data-sample="infinity">Sonsuzluk eğrisi<span>XY</span></button>
-          <button data-sample="helix">Helis<span>XYZ</span></button>
-          <button data-sample="sigrok_xy">sigrok ölçümü<span>XY</span></button>
-        </div>
-      </div>
-      <button id="guide" title="Kullanım kılavuzu" aria-label="Kullanım kılavuzu" class="plain"><i data-lucide="circle-help"></i></button>
-      <button class="primary" id="render" disabled><i data-lucide="video"></i><span>Video oluştur</span></button>
-    </div>
+  <header>
+    <h1>FPGA Hareket Analizi</h1><div class="grow"></div>
+    <button id="guide">Yardım</button>
+    <button id="render" disabled><span>Video oluştur</span></button>
   </header>
+  <div hidden><span id="examples"></span><div id="sample-menu" hidden></div></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs><filter id="mat" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="1.16" intercept="-0.16"/>
+      </feComponentTransfer>
+      <feColorMatrix type="matrix" values="-.25 -.75 0 0 .98  -.55 -.45 0 0 .98  -.92 -.08 0 0 .99  0 0 0 1 0"/>
+    </filter></defs>
+  </svg>
   <main>
     <aside class="card" aria-label="Kayıt ve hesaplama">
       <div class="section axis-bar">
-        <h2>Eksen sayısı</h2>
-        <div id="axes" class="tabs" aria-label="Eksen sayısı">
+        <label for="axis-count">Eksen sayısı</label>
+        <select id="axis-count">
+          <option value="1">1 (X)</option><option value="2" selected>2 (X, Y)</option><option value="3">3 (X, Y, Z)</option>
+        </select>
+        <div id="axes" hidden aria-label="Eksen sayısı">
           <button data-count="1" aria-pressed="false">1</button>
           <button data-count="2" aria-pressed="true">2</button>
           <button data-count="3" aria-pressed="false">3</button>
@@ -40,13 +120,13 @@
       </div>
       <section class="section" id="source">
         <div class="heading">
-          <i data-lucide="activity"></i><h2>STEP/DIR kaydı</h2>
-          <button id="raw-open" class="link" aria-label="STEP/DIR CSV yükle"><i data-lucide="upload"></i>CSV yükle</button>
+          <h2>STEP/DIR kaydı</h2>
+          <button id="raw-open" class="link" aria-label="STEP/DIR CSV yükle">CSV seç...</button>
         </div>
         <input id="raw-file" type="file" accept=".csv,.tsv,.txt,text/csv" hidden>
         <div id="raw-chip" class="file">
-          <i data-lucide="file-spreadsheet"></i><div class="file-info"><b id="raw-name">Kayıt seçilmedi</b><span id="raw-meta"></span></div>
-          <button class="plain" id="preview" title="Ham veriyi önizle" aria-label="Ham veriyi önizle"><i data-lucide="eye"></i></button>
+          <div class="file-info"><b id="raw-name">Kayıt seçilmedi</b><span id="raw-meta"></span></div>
+          <button class="plain" id="preview" title="Ham veriyi önizle" aria-label="Ham veriyi önizle">Önizle</button>
         </div>
         <form id="config">
           <div class="time-fields">
@@ -60,25 +140,25 @@
           <label id="frequency" hidden>Örnekleme hızı (Hz)<input id="rate" type="number" min="0" step="any"></label>
           <div class="channels" id="channels"></div>
           <details id="advanced">
-            <summary><i data-lucide="sliders-horizontal"></i>Gelişmiş ayarlar<i data-lucide="chevron-down"></i></summary>
+            <summary>Gelişmiş ayarlar</summary>
             <div id="detail-fields" class="channels"></div>
           </details>
-          <button class="primary wide" id="calculate" type="submit">Hesapla ve aşağı aktar<i data-lucide="arrow-down"></i></button>
+          <button class="primary wide" id="calculate" type="submit">Hesapla ve aşağı aktar</button>
         </form>
       </section>
       <section class="section" id="processed">
-        <div class="heading"><i data-lucide="chart-spline"></i><h2>Konum ve hız</h2>
-          <button id="motion-open" class="link" aria-label="Konum/hız CSV yükle"><i data-lucide="upload"></i>CSV yükle</button>
+        <div class="heading"><h2>Konum ve hız</h2>
+          <button id="motion-open" class="link" aria-label="Konum/hız CSV yükle">CSV seç...</button>
         </div>
         <input id="motion-file" type="file" accept=".csv,.tsv,.txt,text/csv" hidden>
         <div class="file" id="output-chip">
-          <i data-lucide="file-check-2"></i>
+
           <div class="file-info"><b id="output-name">Sonuç bekleniyor</b><span id="output-meta"></span></div>
-          <button class="plain" id="statistics" title="Kayıt özeti" aria-label="Kayıt özeti"><i data-lucide="chart-column"></i></button>
+          <button class="plain" id="statistics" title="Kayıt özeti" aria-label="Kayıt özeti">Özet</button>
         </div>
         <div class="output-buttons">
-          <button id="send" class="wide" disabled><i data-lucide="circle-play"></i>Animasyona gönder</button>
-          <button id="csv" title="CSV indir" aria-label="CSV indir" disabled><i data-lucide="download"></i>CSV</button>
+          <button id="send" class="wide" disabled>Animasyona gönder</button>
+          <button id="csv" title="CSV indir" aria-label="CSV indir" disabled>CSV indir</button>
         </div>
       </section>
       <div id="notice" role="alert" hidden></div>
@@ -90,11 +170,11 @@
           <div id="readings"></div>
           <div class="grow"></div>
           <div class="tools">
-            <button id="settings" aria-label="İz ayarları" title="İz ayarları"><i data-lucide="settings-2"></i></button>
-            <button id="zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır"><i data-lucide="zoom-out"></i></button>
-            <button id="zoom-in" aria-label="Yakınlaştır" title="Yakınlaştır"><i data-lucide="zoom-in"></i></button>
-            <button id="fit" aria-label="Ekrana sığdır" title="Ekrana sığdır"><i data-lucide="scan"></i></button>
-            <button id="maximize" aria-label="Görünümü büyüt" title="Görünümü büyüt"><i data-lucide="maximize"></i></button>
+            <button id="settings" aria-label="İz ayarları" title="İz ayarları">İz ayarları</button>
+            <button id="zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır">Uzaklaş</button>
+            <button id="zoom-in" aria-label="Yakınlaştır" title="Yakınlaştır">Yakınlaş</button>
+            <button id="fit" aria-label="Ekrana sığdır" title="Ekrana sığdır">Sığdır</button>
+            <button id="maximize" aria-label="Görünümü büyüt" title="Görünümü büyüt"></button>
           </div>
         </div>
         <div id="board">
@@ -102,8 +182,8 @@
           <div id="empty">Bir kaydı animasyona gönderin</div>
         </div>
         <div class="transport">
-          <button class="play" id="play" aria-label="Oynat" title="Oynat"><i data-lucide="play"></i></button>
-          <button class="plain" id="reset" aria-label="Başa al" title="Başa al"><i data-lucide="skip-back"></i></button>
+          <button class="play" id="play" aria-label="Oynat" title="Oynat"></button>
+          <button class="plain" id="reset" aria-label="Başa al" title="Başa al">Başa al</button>
           <span id="elapsed">0,000 s</span>
           <input aria-label="Zaman çizelgesi" type="range" min="0" max="1" step="any" value="0" id="seek">
           <span id="end">0,000 s</span>
@@ -123,7 +203,7 @@
           <span id="unit-label">mm/s</span>
           <div class="grow"></div>
           <div id="legend"></div>
-          <button id="collapse" class="plain" title="Grafiği gizle" aria-label="Grafiği gizle"><i data-lucide="chevron-down"></i></button>
+          <button id="collapse" class="plain" title="Grafiği gizle" aria-label="Grafiği gizle"></button>
         </div>
         <div class="plot-area"><div id="plot"></div><div id="cursor"></div><div id="graph-values" hidden></div><span id="graph-empty" hidden>Bu kayıtta seçilen ölçüm yok.</span></div>
       </section>
@@ -131,11 +211,11 @@
   </main>
 
   <dialog id="modal">
-    <div class="heading"><h2 id="modal-title"></h2><button id="close" class="plain" aria-label="Kapat"><i data-lucide="x"></i></button></div>
+    <div class="heading"><h2 id="modal-title"></h2><button id="close" class="plain" aria-label="Kapat">Kapat</button></div>
     <div id="modal-content"></div>
   </dialog>
   <template id="help">
-    <p><b>1. Kaydı seçin.</b> Lojik analizörden ortak zamanlı dijital kanalları CSV olarak dışa aktarın. PulseView kullanıyorsanız zaman ve kanal adlarını ekleyin, yinelenen satırları atma seçeneğini kapatın. “Örnek kayıtlar” ile yapay örnekleri veya gerçek sigrok ölçümünü inceleyebilirsiniz.</p>
+    <p><b>1. Kaydı seçin.</b> Lojik analizörden ortak zamanlı dijital kanalları CSV olarak dışa aktarın. PulseView kullanıyorsanız zaman ve kanal adlarını ekleyin, yinelenen satırları atma seçeneğini kapatın. Örnek CSV dosyalarını Ornekler klasöründen seçebilirsiniz.</p>
     <p><b>2. Kanalları eşleyin.</b> Zaman sütunu, birimi ve her eksenin STEP ve DIR girişlerini seçin. Örnek numarası için cihazın örnekleme hızını Hz olarak girin. Darbe/mm, sürücünüzün bir mm hareket için beklediği darbe sayısıdır. Gelişmiş ayarlarda kenarı, pozitif yönü ve başlangıç konumunu belirleyin.</p>
     <p><b>3. Hesaplayın.</b> “Hesapla ve aşağı aktar” orijinal satırlara konumu ve türevlerini ekler. Alttaki CSV düğmesi sonucu indirir. Konum ve hız dosyalarını doğrudan alt bölümden açabilirsiniz.</p>
     <p><b>4. İnceleyin.</b> “Animasyona gönder” ile kaydı baştan açın. Oynatmak için boşluk tuşunu, zamanı seçmek için zaman çubuğunu veya grafiği kullanın. Sahneyi sürükleyebilir, sağ üstteki araçlarla ölçeği ve izin süresini değiştirebilirsiniz.</p>
@@ -143,5 +223,14 @@
     <p class="hint">Değerler ideal hareket komutunu gösterir. Hız, aynı eksendeki iki etkin kenar arasındaki işaretli ortalamadır. Boş değerler yeni bir hesaplama için yeterli veri bulunmadığını gösterir. Ham ivme ve jerk zamanlama çözünürlüğüne duyarlıdır.</p>
   </template>
   <div id="busy" role="status" hidden><span class="spinner"></span><span id="busy-label"></span></div>
+<script>
+    // Native selector mirrors the original application's axis control.
+    const count = document.querySelector('#axis-count');
+    const axes = document.querySelector('#axes');
+    count.onchange = () => axes.querySelector('[data-count="' + count.value + '"]').click();
+    new MutationObserver(() => {
+      count.value = axes.querySelector('[aria-pressed="true"]').dataset.count;
+    }).observe(axes, {subtree: true, attributes: true, attributeFilter: ['aria-pressed']});
+  </script>
 </body>
 </html>

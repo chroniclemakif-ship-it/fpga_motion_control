@@ -1,6 +1,7 @@
 """User-facing workflows against a real local server and headless Chromium."""
 
 import io
+import json
 from pathlib import Path
 import signal
 import shutil
@@ -63,10 +64,23 @@ def seek(page, fraction):
 
 
 def example(page, name):
-    page.click("#examples")
-    page.click(f'[data-sample="{name}"]')
+    group = "gercek" if name == "sigrok_xy" else "sentetik"
+    source = ROOT / "Ornekler" / group / f"{name}.csv"
+    data = json.loads(source.with_suffix(".json").read_text())
+    page.set_input_files("#raw-file", source)
+    expect(page.locator("#raw-name")).to_have_text(source.name)
+    if data["sample_rate"]:
+        page.fill("#rate", str(data["sample_rate"]))
+    page.click("#advanced summary")
+    for axis, cfg in data["channels"].items():
+        page.fill("#scale-" + axis, str(cfg["scale"]))
+        page.select_option("#positive-" + axis, str(cfg["positive"]))
+        page.fill("#initial-" + axis, str(cfg["initial"]))
+    page.click("#advanced summary")
+    page.click("#calculate")
     expect(page.locator("#output-name")).to_have_text(f"{name}_motion.csv", timeout=20000)
     expect(page.locator("#busy")).to_be_hidden()
+    page.click("#send")
 
 
 def test_raw_csv_to_download_and_reload(page, tmp_path):
@@ -90,7 +104,7 @@ def test_raw_csv_to_download_and_reload(page, tmp_path):
     output = tmp_path / "import.csv"
     download.value.save_as(output)
     assert output.read_bytes() == (ROOT / "examples/line_motion.csv").read_bytes()
-    page.click('[data-count="3"]')
+    page.select_option("#axis-count", "3")
     expect(page.locator("#raw-name")).to_have_text("line.csv")
     expect(page.locator("#scale-x")).to_have_value("50")
     expect(page.locator("#csv")).to_be_disabled()

@@ -1,0 +1,18 @@
+﻿FPGA Hareket Analizi — tam paket
+
+ZIP dosyasındaki MotionLab klasörünü yazılabilir bir konuma çıkarın. Baslat.bat dosyasına çift tıklayın. Yeni kurulumda ilk çalıştırma için internet gerekir. Mevcut kurulumunuzu güncelliyorsanız aynı klasördeki .venv dizinini koruyun. Başlatıcı bu dizini tekrar kullanır.
+
+Orijinal uygulamanın açılış verisi examples klasöründen okunur. O klasörü koruyun. Ornekler klasöründe elle açabileceğiniz CSV dosyalarını iki gruba ayırdım. JSON dosyaları karşılaştırma için ayarları gösterir. CSV açıldığında aynı klasördeki JSON kendiliğinden okunmaz.
+
+Ornekler/sentetik
+Hesaplanmış örnekleri doğrudan Konum ve hız bölümünden açmak için _motion.csv ile biten dosyayı seçip Animasyona gönder düğmesine basın. Ham veriyi STEP/DIR kaydı bölümünden açarsanız zaman saniye, yükselen kenar ve pozitif DIR 1 kullanın.
+line.csv       X 50 darbe/mm
+infinity.csv   X 56, Y 64 darbe/mm
+helix.csv      X, Y, Z 40 darbe/mm, X başlangıcı 12 mm
+Diğer başlangıç konumları sıfırdır.
+
+Ornekler/gercek
+Smoothieware lojik analizör kayıtlarından özgün örnek numaraları korunarak çıkarılan değişim satırları. Her iki dosyada da örnekleme 12000000 Hz ve kenar yükselendir.
+sigrok_xy.csv        2 eksen, X ve Y için 80 darbe/mm ve pozitif DIR 0.
+sigrok_snippet.csv   Kısa kesit. Sigrok'un X referansını tekrarlamak için yükledikten sonra 1 eksen seçin, X 100 darbe/mm, pozitif DIR 1. Referansın ölçek ve yön ayarı tam XY örneğinden farklıdır.
+Kaynak https://github.com/sigrokproject/sigrok-dumps/tree/0ad13477abc959d37fc9a5acbd23901c371c9c76/stepper_motor/smoothieware

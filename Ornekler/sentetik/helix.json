@@ -1,0 +1,37 @@
+{
+  "axes": [
+    "x",
+    "y",
+    "z"
+  ],
+  "mode": "raw",
+  "time": "time_s",
+  "unit": "s",
+  "sample_rate": null,
+  "channels": {
+    "x": {
+      "step": "x_step",
+      "dir": "x_dir",
+      "edge": "rising",
+      "positive": 1,
+      "scale": 40,
+      "initial": 12
+    },
+    "y": {
+      "step": "y_step",
+      "dir": "y_dir",
+      "edge": "rising",
+      "positive": 1,
+      "scale": 40,
+      "initial": 0
+    },
+    "z": {
+      "step": "z_step",
+      "dir": "z_dir",
+      "edge": "rising",
+      "positive": 1,
+      "scale": 40,
+      "initial": 0
+    }
+  }
+}

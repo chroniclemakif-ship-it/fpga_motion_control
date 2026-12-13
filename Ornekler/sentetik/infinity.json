@@ -1,0 +1,28 @@
+{
+  "axes": [
+    "x",
+    "y"
+  ],
+  "mode": "raw",
+  "time": "time_s",
+  "unit": "s",
+  "sample_rate": null,
+  "channels": {
+    "x": {
+      "step": "x_step",
+      "dir": "x_dir",
+      "edge": "rising",
+      "positive": 1,
+      "scale": 56,
+      "initial": 0
+    },
+    "y": {
+      "step": "y_step",
+      "dir": "y_dir",
+      "edge": "rising",
+      "positive": 1,
+      "scale": 64,
+      "initial": 0
+    }
+  }
+}
