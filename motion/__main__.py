@@ -22,7 +22,12 @@ def main():
         print(f"MotionLab  {url}    Kapatmak için Ctrl+C", flush=True)
         if not args.no_browser:
             Timer(0.5, webbrowser.open, args=[url]).start()
-        uvicorn.Server(uvicorn.Config(app, access_log=False)).run(sockets=[listener])
+        try:
+            uvicorn.Server(uvicorn.Config(app, access_log=False)).run(sockets=[listener])
+        except KeyboardInterrupt:
+            # Uvicorn re-raises SIGINT after completing the shutdown hooks.
+            # A normal Ctrl+C must not trigger the Windows installation error.
+            return
 
 
 if __name__ == "__main__":

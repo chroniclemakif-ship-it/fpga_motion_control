@@ -2,6 +2,7 @@
 
 import io
 from pathlib import Path
+import signal
 import shutil
 import subprocess
 import sys
@@ -33,8 +34,11 @@ def browser():
                 yield chromium, url
             finally:
                 chromium.close()
-                process.terminate()
-                process.wait(timeout=10)
+                if sys.platform == "win32":
+                    process.terminate()
+                else:
+                    process.send_signal(signal.SIGINT)
+                    assert process.wait(timeout=10) == 0
 
 
 @pytest.fixture
