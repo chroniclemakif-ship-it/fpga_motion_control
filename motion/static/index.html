@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MotionLab · FPGA Hareket Analizi</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/mark.svg">
+  <script src="/plotly.min.js" defer></script>
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand"><img width="35" height="35" src="/static/mark.svg" alt="">MotionLab</div>
+      <div class="subtitle">FPGA Hareket Analizi</div>
+      <div class="grow"></div>
+      <div class="picker">
+        <button id="examples" aria-expanded="false" aria-controls="sample-menu"><i data-lucide="layers"></i>Örnek kayıtlar<i data-lucide="chevron-down"></i></button>
+        <div id="sample-menu" class="menu" hidden>
+          <button data-sample="line">İleri ve geri<span>X</span></button>
+          <button data-sample="infinity">Sonsuzluk eğrisi<span>XY</span></button>
+          <button data-sample="helix">Helis<span>XYZ</span></button>
+          <button data-sample="sigrok_xy">sigrok ölçümü<span>XY</span></button>
+        </div>
+      </div>
+      <button id="guide" title="Kullanım kılavuzu" aria-label="Kullanım kılavuzu" class="plain"><i data-lucide="circle-help"></i></button>
+      <button class="primary" id="render" disabled><i data-lucide="video"></i><span>Video oluştur</span></button>
+    </div>
+  </header>
+  <main>
+    <aside class="card" aria-label="Kayıt ve hesaplama">
+      <div class="section axis-bar">
+        <h2>Eksen sayısı</h2>
+        <div id="axes" class="tabs" aria-label="Eksen sayısı">
+          <button data-count="1" aria-pressed="false">1</button>
+          <button data-count="2" aria-pressed="true">2</button>
+          <button data-count="3" aria-pressed="false">3</button>
+        </div>
+      </div>
+      <section class="section" id="source">
+        <div class="heading">
+          <i data-lucide="activity"></i><h2>STEP/DIR kaydı</h2>
+          <button id="raw-open" class="link" aria-label="STEP/DIR CSV yükle"><i data-lucide="upload"></i>CSV yükle</button>
+        </div>
+        <input id="raw-file" type="file" accept=".csv,.tsv,.txt,text/csv" hidden>
+        <div id="raw-chip" class="file">
+          <i data-lucide="file-spreadsheet"></i><div class="file-info"><b id="raw-name">Kayıt seçilmedi</b><span id="raw-meta"></span></div>
+          <button class="plain" id="preview" title="Ham veriyi önizle" aria-label="Ham veriyi önizle"><i data-lucide="eye"></i></button>
+        </div>
+        <form id="config">
+          <div class="time-fields">
+            <label>Zaman sütunu<select id="time" required></select></label>
+            <label>Zaman birimi<select id="unit" required>
+              <option value="">Seçin</option><option value="s">Saniye (s)</option>
+              <option value="ms">Milisaniye (ms)</option><option value="us">Mikrosaniye (µs)</option>
+              <option value="ns">Nanosaniye (ns)</option><option value="sample">Örnek no.</option>
+            </select></label>
+          </div>
+          <label id="frequency" hidden>Örnekleme hızı (Hz)<input id="rate" type="number" min="0" step="any"></label>
+          <div class="channels" id="channels"></div>
+          <details id="advanced">
+            <summary><i data-lucide="sliders-horizontal"></i>Gelişmiş ayarlar<i data-lucide="chevron-down"></i></summary>
+            <div id="detail-fields" class="channels"></div>
+          </details>
+          <button class="primary wide" id="calculate" type="submit">Hesapla ve aşağı aktar<i data-lucide="arrow-down"></i></button>
+        </form>
+      </section>
+      <section class="section" id="processed">
+        <div class="heading"><i data-lucide="chart-spline"></i><h2>Konum ve hız</h2>
+          <button id="motion-open" class="link" aria-label="Konum/hız CSV yükle"><i data-lucide="upload"></i>CSV yükle</button>
+        </div>
+        <input id="motion-file" type="file" accept=".csv,.tsv,.txt,text/csv" hidden>
+        <div class="file" id="output-chip">
+          <i data-lucide="file-check-2"></i>
+          <div class="file-info"><b id="output-name">Sonuç bekleniyor</b><span id="output-meta"></span></div>
+          <button class="plain" id="statistics" title="Kayıt özeti" aria-label="Kayıt özeti"><i data-lucide="chart-column"></i></button>
+        </div>
+        <div class="output-buttons">
+          <button id="send" class="wide" disabled><i data-lucide="circle-play"></i>Animasyona gönder</button>
+          <button id="csv" title="CSV indir" aria-label="CSV indir" disabled><i data-lucide="download"></i>CSV</button>
+        </div>
+      </section>
+      <div id="notice" role="alert" hidden></div>
+    </aside>
+    <div class="visuals">
+      <section class="stage card" aria-label="Hareket önizlemesi">
+        <div class="stage-top">
+          <h2 id="stage-title">XY düzlemi</h2>
+          <div id="readings"></div>
+          <div class="grow"></div>
+          <div class="tools">
+            <button id="settings" aria-label="İz ayarları" title="İz ayarları"><i data-lucide="settings-2"></i></button>
+            <button id="zoom-out" aria-label="Uzaklaştır" title="Uzaklaştır"><i data-lucide="zoom-out"></i></button>
+            <button id="zoom-in" aria-label="Yakınlaştır" title="Yakınlaştır"><i data-lucide="zoom-in"></i></button>
+            <button id="fit" aria-label="Ekrana sığdır" title="Ekrana sığdır"><i data-lucide="scan"></i></button>
+            <button id="maximize" aria-label="Görünümü büyüt" title="Görünümü büyüt"><i data-lucide="maximize"></i></button>
+          </div>
+        </div>
+        <div id="board">
+          <canvas id="scene" aria-label="Zamana bağlı konum izi"></canvas>
+          <div id="empty">Bir kaydı animasyona gönderin</div>
+        </div>
+        <div class="transport">
+          <button class="play" id="play" aria-label="Oynat" title="Oynat"><i data-lucide="play"></i></button>
+          <button class="plain" id="reset" aria-label="Başa al" title="Başa al"><i data-lucide="skip-back"></i></button>
+          <span id="elapsed">0,000 s</span>
+          <input aria-label="Zaman çizelgesi" type="range" min="0" max="1" step="any" value="0" id="seek">
+          <span id="end">0,000 s</span>
+          <select id="speed" aria-label="Oynatma hızı">
+            <option value="0.01">0,01×</option><option value="0.1">0,1×</option><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option>
+            <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+          </select>
+        </div>
+      </section>
+      <section class="card chart" id="chart-card" aria-label="Komut grafikleri">
+        <div class="chart-head">
+          <div class="tabs" id="metrics">
+            <button data-metric="velocity" aria-pressed="true">Hız</button>
+            <button data-metric="acceleration" aria-pressed="false">İvme</button>
+            <button data-metric="jerk" aria-pressed="false">Jerk</button>
+          </div>
+          <span id="unit-label">mm/s</span>
+          <div class="grow"></div>
+          <div id="legend"></div>
+          <button id="collapse" class="plain" title="Grafiği gizle" aria-label="Grafiği gizle"><i data-lucide="chevron-down"></i></button>
+        </div>
+        <div class="plot-area"><div id="plot"></div><div id="cursor"></div><div id="graph-values" hidden></div><span id="graph-empty" hidden>Bu kayıtta seçilen ölçüm yok.</span></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal">
+    <div class="heading"><h2 id="modal-title"></h2><button id="close" class="plain" aria-label="Kapat"><i data-lucide="x"></i></button></div>
+    <div id="modal-content"></div>
+  </dialog>
+  <template id="help">
+    <p><b>1. Kaydı seçin.</b> Lojik analizörden ortak zamanlı dijital kanalları CSV olarak dışa aktarın. PulseView kullanıyorsanız zaman ve kanal adlarını ekleyin, yinelenen satırları atma seçeneğini kapatın. “Örnek kayıtlar” ile yapay örnekleri veya gerçek sigrok ölçümünü inceleyebilirsiniz.</p>
+    <p><b>2. Kanalları eşleyin.</b> Zaman sütunu, birimi ve her eksenin STEP ve DIR girişlerini seçin. Örnek numarası için cihazın örnekleme hızını Hz olarak girin. Darbe/mm, sürücünüzün bir mm hareket için beklediği darbe sayısıdır. Gelişmiş ayarlarda kenarı, pozitif yönü ve başlangıç konumunu belirleyin.</p>
+    <p><b>3. Hesaplayın.</b> “Hesapla ve aşağı aktar” orijinal satırlara konumu ve türevlerini ekler. Alttaki CSV düğmesi sonucu indirir. Konum ve hız dosyalarını doğrudan alt bölümden açabilirsiniz.</p>
+    <p><b>4. İnceleyin.</b> “Animasyona gönder” ile kaydı baştan açın. Oynatmak için boşluk tuşunu, zamanı seçmek için zaman çubuğunu veya grafiği kullanın. Sahneyi sürükleyebilir, sağ üstteki araçlarla ölçeği ve izin süresini değiştirebilirsiniz.</p>
+    <p><b>5. Video oluşturun.</b> MP4, başlangıçtan itibaren tüm kaydı seçilen oynatma hızında işler. Video kaydında sahne otomatik sığdırılır. Dosyalar tarayıcınızın indirme ayarlarına göre kaydedilir.</p>
+    <p class="hint">Değerler ideal hareket komutunu gösterir. Hız, aynı eksendeki iki etkin kenar arasındaki işaretli ortalamadır. Boş değerler yeni bir hesaplama için yeterli veri bulunmadığını gösterir. Ham ivme ve jerk zamanlama çözünürlüğüne duyarlıdır.</p>
+  </template>
+  <div id="busy" role="status" hidden><span class="spinner"></span><span id="busy-label"></span></div>
+</body>
+</html>
