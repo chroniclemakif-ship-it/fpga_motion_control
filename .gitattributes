@@ -1,0 +1,5 @@
+*.bat text eol=crlf
+*.csv -text
+*.sr binary
+*.mp4 binary
+*.woff2 binary

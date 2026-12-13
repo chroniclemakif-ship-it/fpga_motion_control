@@ -1,7 +1,7 @@
 """Decode sampled or change-only STEP/DIR traces on their recorded time base.
 
-Each derivative is attached to the row that makes it computable. Its reference
-time for the next divided difference is the midpoint of the two input times.
+Each derivative is attached to the row that makes it computable. For order k,
+use k! times the divided difference on the last k + 1 active edges of that axis.
 Missing derivatives are not zeroes. No interpolation or filtering is applied.
 """
 
@@ -150,6 +150,8 @@ def _timeline(records, index, config, delimiter):
             raise ValueError(f"Satır {line}: geçersiz zaman veya örnek numarası.") from exc
         if previous is not None and elapsed < previous:
             raise ValueError(f"Satır {line}: zaman geriye gidiyor. Kayıt sırasını kontrol edin.")
+        if previous is not None and elapsed > previous and float(elapsed) == float(previous):
+            raise ValueError(f"Satır {line}: iki zaman damgası ayırt edilemiyor. Daha kısa kayıt seçin.")
         previous = elapsed
         yield elapsed, line, row
 
@@ -209,16 +211,16 @@ class _RawAxis:
         velocity = acceleration = jerk = None
         if self.last_step is not None:
             velocity = (sign / self.scale) / float(time - self.last_step)
-            velocity_time = (time + self.last_step) / 2
+            # Store the earliest time contributing to each difference. This
+            # keeps the full time span even when pulse intervals are irregular.
             if self.last_velocity is not None:
-                prev_time, prev_velocity = self.last_velocity
-                acceleration = (velocity - prev_velocity) / float(velocity_time - prev_time)
-                acceleration_time = (velocity_time + prev_time) / 2
+                two_back, prev_velocity = self.last_velocity
+                acceleration = 2 * (velocity - prev_velocity) / float(time - two_back)
                 if self.last_acceleration is not None:
-                    prev_time, prev_acceleration = self.last_acceleration
-                    jerk = (acceleration - prev_acceleration) / float(acceleration_time - prev_time)
-                self.last_acceleration = acceleration_time, acceleration
-            self.last_velocity = velocity_time, velocity
+                    three_back, prev_acceleration = self.last_acceleration
+                    jerk = 3 * (acceleration - prev_acceleration) / float(time - three_back)
+                self.last_acceleration = two_back, acceleration
+            self.last_velocity = self.last_step, velocity
         self.last_step = time
         point = _Point(position, velocity, acceleration, jerk)
         if any(value is not None and not math.isfinite(value) for value in point):
@@ -268,11 +270,11 @@ def _same_number(original, calculated, delimiter):
         return False
 
 
-def _publish(staged, output, columns, additions, delimiter, warnings):
+def _publish(staged, output, columns, additions, delimiter, warnings, inactive):
     """Resolve name collisions without losing old values or duplicating identical fields."""
     duplicates = [(columns.index(name), len(columns) + i)
                   for i, name in enumerate(additions) if name in columns]
-    if not duplicates:
+    if not duplicates and not inactive:
         staged.replace(output)
         return
     with staged.open(encoding="utf-8", newline="") as stream:
@@ -287,7 +289,7 @@ def _publish(staged, output, columns, additions, delimiter, warnings):
         for old, new in duplicates:
             if old not in changed:
                 omit.add(new)
-                continue
+        for old in sorted(changed | inactive):
             original = header[old]
             name = "original_" + original
             while name in header:
@@ -298,7 +300,7 @@ def _publish(staged, output, columns, additions, delimiter, warnings):
         stream.seek(0)
         next(reader)
         with target.open("w", encoding="utf-8", newline="") as result:
-            writer = csv.writer(result, delimiter=delimiter)
+            writer = csv.writer(result, delimiter=delimiter, lineterminator="\n")
             writer.writerow([name for i, name in enumerate(header) if i not in omit])
             for row in reader:
                 writer.writerow([value for i, value in enumerate(row) if i not in omit])
@@ -354,7 +356,7 @@ def analyze(path: Path, config: dict, output: Path) -> dict:
             additions.extend(f"{a}_{suffix}" for a in axes for suffix in _FIELDS)
         staged = Path(folder) / "analysis.csv"
         with staged.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.writer(stream, delimiter=delimiter)
+            writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
             writer.writerow(columns + additions)
             timeline = _timeline(records, time_index, config, delimiter)
             for time, items in groupby(timeline, key=lambda item: item[0]):
@@ -393,5 +395,9 @@ def analyze(path: Path, config: dict, output: Path) -> dict:
             for axis, counts in summary.items():
                 if counts["positive"] + counts["negative"] < 2:
                     warnings.append(f"{axis.upper()}: hız hesabı için en az iki etkin STEP kenarı gerekli.")
-        _publish(staged, output, columns, additions, delimiter, warnings)
+        # A previously exported XYZ file can be reprocessed as X. Keep Y/Z
+        # columns as source data without reactivating them on a later import.
+        unused = {f"{a}_{suffix}" for a in "xyz" if a not in axes for suffix in _FIELDS}
+        inactive = {i for i, name in enumerate(columns) if name in unused}
+        _publish(staged, output, columns, additions, delimiter, warnings, inactive)
     return result

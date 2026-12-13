@@ -40,9 +40,9 @@ def test_irregular_timing_signed_derivatives_and_sparse_rows(capture):
     assert data["summary"]["x"] == {"positive": 3, "negative": 1, "net": 2}
     assert data["position"]["x"] == [0, .5, 1, 1.5, 1, 1]
     assert data["velocity"]["x"] == [None, None, .5, .25, -.125, None]
-    # Velocity midpoint times: 1.5, 3, 6. Acceleration midpoint times: 2.25, 4.5.
+    # Acceleration uses 3 edges. Jerk uses all 4 edges spanning 7 seconds.
     assert data["acceleration"]["x"][3:5] == pytest.approx([-1 / 6, -1 / 8])
-    assert data["jerk"]["x"][4] == pytest.approx(1 / 54)
+    assert data["jerk"]["x"][4] == pytest.approx(1 / 56)
     with result.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == data["row_count"] == 12
@@ -124,6 +124,14 @@ def test_sigrok_preview_bom_and_time_units(tmp_path):
     assert preview["rows"][1] == ["100", "1", "1"]
 
 
+def test_saleae_channel_names_and_time_unit(tmp_path):
+    source = tmp_path / "digital.csv"
+    source.write_text("Time [s],Channel 0,Channel 1\n0.000000000,0,0\n0.000016460,0,1\n")
+    hints = inspect_csv(source)["inferred"]
+    assert (hints["time"], hints["unit"]) == ("Time [s]", "s")
+    assert hints["channels"]["x"] == {"step": None, "dir": None}
+
+
 def test_decimal_comma_and_direct_motion_without_derivatives(capture):
     data, result = capture(
         "time_s;x_position_mm;x_velocity_mm_s\n0,0;2,5;\n0,1;5,0;25,0\n0,2;5,0;0\n",
@@ -151,11 +159,23 @@ def test_collision_raw_reprocessing_keeps_originals(capture):
     assert preview["rows"][1][:5] == ["0.1000", "1", "1", "8", "11"]
 
 
+def test_reanalysis_does_not_reactivate_unselected_axes(capture):
+    data, result = capture(
+        "t,x_step,x_dir,y_position_mm,y_velocity_mm_s\n0,0,1,13,\n1,1,1,14,1\n"
+    )
+    info = inspect_csv(result)
+    assert "y_position_mm" not in info["columns"]
+    assert info["columns"][3:5] == ["original_y_position_mm", "original_y_velocity_mm_s"]
+    assert info["rows"][1][3:5] == ["14", "1"]
+    assert any("original_y_position_mm" in warning for warning in data["warnings"])
+
+
 @pytest.mark.parametrize(("rows", "message"), [
     ("0,0,0\n1,1,1", "Yön belirsiz"),
     ("0,0,0\n1,1,0\n1,1,1", "Yön belirsiz"),
     ("0,0,0\n1,1,0\n1,0,0", "birden fazla STEP"),
     ("1,0,0\n0,0,0", "geriye"),
+    ("0,0,0\n1,1,0\n1.0000000000000000001,0,0", "ayırt edilemiyor"),
     ("NaN,0,0", "geçersiz zaman"),
     ("0,0,", "DIR"),
     ("0,2,1", "STEP"),
